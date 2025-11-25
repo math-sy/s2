@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>풍선 숫자 레이싱 - 십몇 게임 v4-center</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;width:100%;height:100%;}
+body{
+  font-family:"SUIT",system-ui;
+  background:radial-gradient(circle at top,#bfdbfe,#bbf7d0 40%,#ecfccb 80%);
+}
+.game{width:100vw;height:100vh;padding:8px;display:flex;flex-direction:column;}
+.title{text-align:center;margin-bottom:4px;}
+.title-main{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 22px 12px;border-radius:999px;
+  background:linear-gradient(135deg,#f97316,#facc15,#22c55e,#38bdf8,#a855f7);
+  background-size:220% 220%;animation:titleGlow 3s ease-in-out infinite;
+  box-shadow:0 6px 0 rgba(148,27,20,0.7),0 0 18px rgba(248,250,252,0.9);
+  font-size:28px;font-weight:900;color:#111827;
+}
+@keyframes titleGlow{
+  0%{background-position:0% 50%;}50%{background-position:100% 50%;}100%{background-position:0% 50%;}
+}
+.title-sub{font-size:14px;color:#065f46;margin-top:4px;}
+.top-bar{margin-top:4px;display:flex;justify-content:space-between;gap:6px;font-size:14px;}
+.stages{display:flex;gap:6px;}
+.stage-dot{width:18px;height:18px;border-radius:50%;background:#e5e7eb;}
+.stage-dot.active{background:#38bdf8;}
+.stage-dot.clear{background:#facc15;}
+.counter{padding:4px 10px;border-radius:999px;background:#fef9c3;}
+.play-area{
+  margin-top:6px;flex:1;border-radius:20px;padding:10px;
+  background:linear-gradient(#bbf7d0,#bbf7d0 58%,#4ade80 58%,#15803d);
+  box-shadow:0 8px 16px rgba(22,101,52,0.35);position:relative;overflow:hidden;display:flex;flex-direction:column;
+}
+.listen-wrap{margin-top:4px;display:flex;justify-content:center;}
+.listen-btn{
+  border:none;border-radius:999px;padding:8px 18px;font-size:18px;font-weight:800;
+  background:linear-gradient(135deg,#38bdf8,#0ea5e9);color:white;cursor:pointer;
+}
+.balloon-area{flex:1;position:relative;margin-top:8px;}
+.balloon{
+  position:absolute;width:min(18vw,130px);height:min(24vw,170px);min-width:90px;min-height:120px;
+  border-radius:999px;display:flex;justify-content:center;align-items:center;
+  box-shadow:0 8px 14px rgba(0,0,0,0.35);cursor:pointer;
+}
+.balloon-content{text-align:center;color:#0f172a;}
+.balloon-number{font-size:clamp(26px,4.2vw,36px);font-weight:900;}
+.blocks{display:flex;align-items:flex-end;gap:6px;}
+.ten-strip,.ones-column{display:flex;flex-direction:column-reverse;}
+.ten-strip div{width:12px;height:12px;margin:1px;border-radius:3px;background:#38bdf8;}
+.ones-column div{
+  width:12px;height:12px;margin:1px;border-radius:3px;
+  background:white;border:2px solid #0f172a;
+}
+.balloon.popped{transform:scale(1.25);opacity:0;transition:0.2s;}
+.feedback{margin-top:4px;min-height:24px;text-align:center;font-size:16px;}
+.feedback.bad{color:#b45309;}
+.road-wrap{margin-top:6px;}
+.road{
+  position:relative;margin:0 auto;width:96%;height:70px;border-radius:26px;overflow:hidden;
+  background:linear-gradient(to bottom,#4b5563,#111827);box-shadow:0 10px 18px rgba(0,0,0,0.5);
+}
+.road-line{
+  position:absolute;top:50%;left:0;right:0;height:6px;
+  background:repeating-linear-gradient(90deg,#facc15,#facc15 18px,transparent 18px,transparent 30px);
+}
+.car{
+  position:absolute;bottom:10px;left:4%;font-size:32px;
+  padding:6px 10px;border-radius:18px;background:linear-gradient(135deg,#f97316,#ef4444);
+  box-shadow:0 4px 0 #7f1d1d;animation:carBob 1.5s ease-in-out infinite;
+}
+@keyframes carBob{50%{transform:translateY(-3px);}}
+.finish-banner{
+  position:absolute;inset:0;background:rgba(15,23,42,0.7);
+  display:flex;justify-content:center;align-items:center;opacity:0;pointer-events:none;transition:0.3s;
+}
+.finish-banner.show{opacity:1;}
+.finish-inner{background:#fef3c7;padding:20px 28px;border-radius:22px;font-size:22px;}
+
+/* 가운데 팝업 메시지 */
+.center-overlay{
+  position:absolute;inset:0;
+  display:flex;justify-content:center;align-items:center;
+  pointer-events:none;opacity:0;transition:opacity 0.25s;
+}
+.center-overlay.show{opacity:1;}
+.center-badge{
+  min-width:160px;
+  padding:14px 18px;
+  border-radius:24px;
+  background:rgba(255,255,255,0.95);
+  box-shadow:0 10px 18px rgba(0,0,0,0.35);
+  text-align:center;
+  transform:scale(0.6);
+  animation:popIn 0.35s ease-out forwards;
+  font-size:20px;
+}
+.center-badge .emoji{
+  font-size:28px;
+  display:block;
+  margin-bottom:4px;
+}
+.center-badge.success{
+  border:4px solid #22c55e;
+}
+.center-badge.error{
+  border:4px solid #f97316;
+}
+@keyframes popIn{
+  0%{transform:scale(0.4) rotate(-4deg);}
+  60%{transform:scale(1.05) rotate(2deg);}
+  100%{transform:scale(1);}
+}
+.center-overlay.tiny-stars::before,
+.center-overlay.tiny-stars::after{
+  content:"✨";
+  position:absolute;
+  font-size:26px;
+  animation:twinkle 0.8s ease-in-out forwards;
+}
+.center-overlay.tiny-stars::before{top:30%;left:32%;}
+.center-overlay.tiny-stars::after{top:32%;right:30%;}
+@keyframes twinkle{
+  0%{opacity:0;transform:scale(0.3) translateY(-6px);}
+  50%{opacity:1;transform:scale(1) translateY(0);}
+  100%{opacity:0;transform:scale(0.3) translateY(4px);}
+}
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="title">
+    <div class="title-main">🎮 풍선 숫자 레이싱 🎈</div>
+    <div class="title-sub">소리를 듣고 알맞은 풍선을 터뜨려요!</div>
+  </div>
+
+  <div class="top-bar">
+    <div class="stages">
+      <div class="stage-dot" data-stage="0"></div><div class="stage-dot" data-stage="1"></div>
+      <div class="stage-dot" data-stage="2"></div><div class="stage-dot" data-stage="3"></div>
+      <div class="stage-dot" data-stage="4"></div><div class="stage-dot" data-stage="5"></div>
+      <div class="stage-dot" data-stage="6"></div><div class="stage-dot" data-stage="7"></div>
+      <div class="stage-dot" data-stage="8"></div><div class="stage-dot" data-stage="9"></div>
+    </div>
+    <div class="counter" id="counter">🎈 0 / 10</div>
+  </div>
+
+  <div class="play-area" id="playArea">
+    <div class="listen-wrap">
+      <button class="listen-btn" id="listenBtn">🔊 숫자 듣기</button>
+    </div>
+
+    <div class="balloon-area" id="balloonArea"></div>
+    <div class="feedback" id="feedback"></div>
+
+    <div class="road-wrap">
+      <div class="road">
+        <div class="road-line"></div>
+        <div class="car" id="car">🧒🚗</div>
+      </div>
+    </div>
+
+    <div class="finish-banner" id="finishBanner">
+      <div class="finish-inner">🎉 모든 풍선 성공!</div>
+    </div>
+
+    <!-- 가운데 팝업 -->
+    <div class="center-overlay" id="centerOverlay">
+      <div class="center-badge" id="centerBadge">
+        <span class="emoji" id="centerEmoji">🎉</span>
+        <span id="centerText">정답!</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const balloonArea=document.getElementById('balloonArea');
+const feedback=document.getElementById('feedback');
+const listenBtn=document.getElementById('listenBtn');
+const counterBox=document.getElementById('counter');
+const car=document.getElementById('car');
+const finishBanner=document.getElementById('finishBanner');
+const stageDots=document.querySelectorAll('.stage-dot');
+
+const centerOverlay=document.getElementById('centerOverlay');
+const centerBadge=document.getElementById('centerBadge');
+const centerEmoji=document.getElementById('centerEmoji');
+const centerText=document.getElementById('centerText');
+
+let stageIndex=0,poppedCorrect=0,targetNumber=0,stageType=1,canClick=true;
+
+const balloonColors=[
+  "#ffd1dc","#ffb7ce","#ff9a8b","#fecf6a","#fdda77",
+  "#b5e48c","#76c7c0","#72b4e0","#a58ff3","#d59bf6"
+];
+
+const balloonPositions=[
+  {left:8, top:12},{left:36, top:8},{left:66, top:14},
+  {left:14, top:42},{left:44, top:40},{left:72, top:46},
+  {left:22, top:26},{left:56, top:26}
+];
+
+function getKoreanRead(num){
+  const map={11:"열하나",12:"열둘",13:"열셋",14:"열넷",15:"열다섯",16:"열여섯",17:"열일곱",18:"열여덟",19:"열아홉"};
+  return map[num];
+}
+
+function speakNumber(){
+  const u=new SpeechSynthesisUtterance(getKoreanRead(targetNumber));
+  u.lang='ko-KR';
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+listenBtn.onclick=()=>speakNumber();
+
+function updateCounter(){
+  counterBox.textContent=`🎈 ${poppedCorrect} / 10`;
+}
+
+function setCarPosition(){
+  car.style.left=(4+8.8*stageIndex)+'%';
+}
+
+function showCenter(kind){
+  if(kind==="success"){
+    centerEmoji.textContent="🎉";
+    centerText.textContent="정답! 멋져요!";
+    centerBadge.classList.remove("error");
+    centerBadge.classList.add("success");
+    centerOverlay.classList.add("tiny-stars");
+  }else{
+    centerEmoji.textContent="🤔";
+    centerText.textContent="다시 생각해 볼까?";
+    centerBadge.classList.remove("success");
+    centerBadge.classList.add("error");
+    centerOverlay.classList.remove("tiny-stars");
+  }
+  centerOverlay.classList.add("show");
+  centerBadge.style.animation="none";
+  void centerBadge.offsetWidth;
+  centerBadge.style.animation=null;
+  setTimeout(()=>{
+    centerOverlay.classList.remove("show");
+  }, kind==="success"?700:650);
+}
+
+function createBlocks(number){
+  const ones=number-10;
+  const wrap=document.createElement('div');
+  wrap.className='blocks';
+
+  const ten=document.createElement('div');
+  ten.className='ten-strip';
+  for(let i=0;i<10;i++){
+    const d=document.createElement('div'); ten.appendChild(d);}
+  const onesCol=document.createElement('div');
+  onesCol.className='ones-column';
+  for(let i=0;i<ones;i++){
+    const d=document.createElement('div'); onesCol.appendChild(d);}
+  wrap.appendChild(ten);
+  wrap.appendChild(onesCol);
+  return wrap;
+}
+
+function createBalloon(type,val,isTarget,pos){
+  const b=document.createElement('div');
+  b.className='balloon';
+  b.style.left=pos.left+'%';
+  b.style.top=pos.top+'%';
+  b.style.background=balloonColors[Math.floor(Math.random()*balloonColors.length)];
+
+  const cont=document.createElement('div');
+  cont.className='balloon-content';
+
+  if(type==="number"){
+    const n=document.createElement('div');
+    n.className='balloon-number';
+    n.textContent=val;
+    cont.appendChild(n);
+  }else{
+    cont.appendChild(createBlocks(val));
+  }
+
+  b.appendChild(cont);
+
+  b.onclick=()=>{
+    if(!canClick)return;
+    if(val===targetNumber && isTarget){
+      poppedCorrect++; updateCounter();
+      b.classList.add('popped');
+      stageDots[stageIndex].classList.add('clear');
+      showCenter("success");
+      canClick=false;
+
+      if(stageIndex<9){
+        stageIndex++; setCarPosition();
+        setTimeout(()=>nextStage(),700);
+      }else{
+        setTimeout(()=>{finishBanner.classList.add('show');},800);
+      }
+    }else{
+      feedback.textContent="다시 생각해 볼까요?";
+      feedback.classList.add("bad");
+      showCenter("error");
+    }
+  };
+  return b;
+}
+
+function buildStage(){
+  canClick=true;
+  feedback.textContent="";
+  feedback.classList.remove("bad");
+  balloonArea.innerHTML="";
+
+  targetNumber=Math.floor(Math.random()*9)+11;
+  stageType=Math.floor(Math.random()*3)+1;
+
+  const used=new Set([targetNumber]);
+  const posPool=balloonPositions.slice().sort(()=>Math.random()-0.5);
+
+  const balloons=[];
+  if(stageType===1) balloons.push(createBalloon("number",targetNumber,true,posPool[0]));
+  else if(stageType===2) balloons.push(createBalloon("blocks",targetNumber,true,posPool[0]));
+  else balloons.push(createBalloon("number",targetNumber,true,posPool[0]));
+
+  let idx=1;
+  while(balloons.length<6){
+    let n;
+    do n=Math.floor(Math.random()*9)+11; while(used.has(n));
+    used.add(n);
+
+    let repr=(stageType===1?"number":stageType===2?"blocks":(Math.random()<0.5?"number":"blocks"));
+    balloons.push(createBalloon(repr,n,false,posPool[idx]));
+    idx++;
+  }
+
+  balloons.forEach(b=>balloonArea.appendChild(b));
+  speakNumber();
+}
+
+function nextStage(){
+  stageDots[stageIndex].classList.add('active');
+  buildStage();
+  updateCounter();
+  canClick=true;
+}
+
+(function init(){
+  stageIndex=0;poppedCorrect=0;
+  stageDots.forEach(d=>d.classList.remove('active','clear'));
+  stageDots[0].classList.add('active');
+  setCarPosition();
+  finishBanner.classList.remove('show');
+  nextStage();
+})();
+</script>
+</body>
+</html>
